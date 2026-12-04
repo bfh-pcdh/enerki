@@ -3,7 +3,7 @@ import { ref } from "vue";
 import ConnectModal from "./components/ConnectModal.vue";
 import Settings from "./components/Settings.vue";
 import Chat from "./components/Chat.vue";
-import { LANG, store } from "./store";
+import { LANG, persistError, store } from "./store";
 import PowerSimulator from "./components/PowerSimulator.vue";
 import QuizCardModal from "./components/QuizCardModal.vue";
 import { i18n } from "./assets/i18n";
@@ -129,6 +129,7 @@ function closeSettings() {
  * @param error   the error message to display to the user
  */
 function handleError(e: string = i18n("UNKNOWN_ERROR")) {
+  persistError(e);
   error.value = e;
 }
 

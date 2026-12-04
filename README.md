@@ -25,6 +25,10 @@ npm run build
 ```
 
 ## Changelog
+### 2026-12-04 V0.10.3
+- Log errors to storage for debugging after incidents
+- Fixed 4 vulnerabilities
+
 ### 2026-11-20 V0.10.2
 - Disable URL tool due to buggy behaviour
 
