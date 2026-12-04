@@ -10,47 +10,48 @@ let activeSubscriptions = new Array<number>();
 export enum LANG {
   DE = 'de',
   FR = 'fr'
-};
+}
 
 export enum STORE_KEY {
   TOKEN = 'enerki-token',
   SEARCH_TOKEN = 'tavily-token',
-  TEMP = 'enerki-temp-'
-}; 
+  TEMP = 'enerki-temp-',
+  ERROR = 'error-log'
+}
 
-export type Connection = typeof ENV[0];
+export type Connection = (typeof ENV)[0];
 
 interface Store {
-  power: PowerService,
-  heartRate: HeartRateService,
-  activeCard: QuizCard,
-  cardDrawn: boolean,
-  connected: boolean,
-  toasts: string[],
-  textInput: string,
-  examplePromptsVisible: boolean,
-  connectedType: 'heartRate' | 'power' | undefined,
-  isDebug: boolean,
-  chatMessages: Message[],
-  lang: LANG,
-  connection: Connection,
-  useTools: boolean,
-  getExamplePrompts: () => ExamplePrompt[],
-  drawQuizCard: (n?: boolean) => void,
-  isPedalling: () => boolean,
-  connect: (t: 'heartRate' | 'power' | 'debug') => void,
-  resetUser: () => void,
-  startAndSubscribe: (t: number, cb: AntCallback, aU?: boolean) => number,
-  resetSubscriptions: () => void,
-  setTarget: (t: number) => void,
-  setExamplePromptsVisible: (v: boolean) => void,
-  toggleUseTools: () => void,
-  getUseTools: () => boolean,
-  getVisibleMessages: () => Message[],
-  setConnection: (c: Connection) => void,
-  addToast: (t: string, to?: number) => void,
-  removeToast: (t: string) => boolean
-};
+  power: PowerService;
+  heartRate: HeartRateService;
+  activeCard: QuizCard;
+  cardDrawn: boolean;
+  connected: boolean;
+  toasts: string[];
+  textInput: string;
+  examplePromptsVisible: boolean;
+  connectedType: 'heartRate' | 'power' | undefined;
+  isDebug: boolean;
+  chatMessages: Message[];
+  lang: LANG;
+  connection: Connection;
+  useTools: boolean;
+  getExamplePrompts: () => ExamplePrompt[];
+  drawQuizCard: (n?: boolean) => void;
+  isPedalling: () => boolean;
+  connect: (t: 'heartRate' | 'power' | 'debug') => void;
+  resetUser: () => void;
+  startAndSubscribe: (t: number, cb: AntCallback, aU?: boolean) => number;
+  resetSubscriptions: () => void;
+  setTarget: (t: number) => void;
+  setExamplePromptsVisible: (v: boolean) => void;
+  toggleUseTools: () => void;
+  getUseTools: () => boolean;
+  getVisibleMessages: () => Message[];
+  setConnection: (c: Connection) => void;
+  addToast: (t: string, to?: number) => void;
+  removeToast: (t: string) => boolean;
+}
 
 const USE_TOOLS = false;
 
@@ -61,20 +62,20 @@ const USE_TOOLS = false;
  */
 function getConnectionTokens(c: Connection): Connection {
   if (c.TOKEN) {
-      persist(STORE_KEY.TOKEN + getIdentifier(c), c.TOKEN);
-    } else {
-      c.TOKEN = getPersisted<string>(STORE_KEY.TOKEN + getIdentifier(c)) || '';
-    }
-    if (c.SEARCH_KEY) {
-      persist(STORE_KEY.SEARCH_TOKEN + getIdentifier(c), c.SEARCH_KEY);
-    } else {
-      c.SEARCH_KEY = getPersisted<string>(STORE_KEY.SEARCH_TOKEN + getIdentifier(c)) || '';
-    }
-    return c;
+    persist(STORE_KEY.TOKEN + getIdentifier(c), c.TOKEN);
+  } else {
+    c.TOKEN = getPersisted<string>(STORE_KEY.TOKEN + getIdentifier(c)) || '';
+  }
+  if (c.SEARCH_KEY) {
+    persist(STORE_KEY.SEARCH_TOKEN + getIdentifier(c), c.SEARCH_KEY);
+  } else {
+    c.SEARCH_KEY = getPersisted<string>(STORE_KEY.SEARCH_TOKEN + getIdentifier(c)) || '';
+  }
+  return c;
 }
 
 const storeObj: Store = {
-  power: new PowerService({debug: false}),
+  power: new PowerService({ debug: false }),
   heartRate: new HeartRateService(),
   connected: false,
   activeCard: QuizService.drawRandomQuizCard(),
@@ -96,9 +97,11 @@ const storeObj: Store = {
     return this.activeCard.prompts;
   },
   isPedalling() {
-    const lastMessage = this.chatMessages[this.chatMessages.length -1];
+    const lastMessage = this.chatMessages[this.chatMessages.length - 1];
     if (lastMessage) {
-      return lastMessage.loading || (lastMessage.percent !== undefined && lastMessage.percent < 100)
+      return (
+        lastMessage.loading || (lastMessage.percent !== undefined && lastMessage.percent < 100)
+      );
     }
     return false;
   },
@@ -109,7 +112,7 @@ const storeObj: Store = {
   connect(type: 'heartRate' | 'power' | 'debug') {
     if (type === 'debug') {
       this.isDebug = true;
-      this.power.setSettings({debug: true});
+      this.power.setSettings({ debug: true });
       this.power.connect();
       this.connectedType = 'power';
     } else {
@@ -136,7 +139,7 @@ const storeObj: Store = {
    * @returns an Array of visible messages
    */
   getVisibleMessages() {
-    return this.chatMessages.filter(m => m.role != USER_ROLE.SYSTEM)
+    return this.chatMessages.filter((m) => m.role != USER_ROLE.SYSTEM);
   },
   /**
    * Draws a new Quizcard
@@ -164,22 +167,26 @@ const storeObj: Store = {
    */
   startAndSubscribe(target: number, callback: AntCallback, autoUnsubscribe = true): number {
     if (this.connectedType) {
-        const subscription = this[this.connectedType].startAndSubscribe(target, callback, autoUnsubscribe);
-        activeSubscriptions.push(subscription);
-        return subscription;
+      const subscription = this[this.connectedType].startAndSubscribe(
+        target,
+        callback,
+        autoUnsubscribe
+      );
+      activeSubscriptions.push(subscription);
+      return subscription;
     } else {
-        console.warn('No sensor connected yet!');
-        return -1;
+      console.warn('No sensor connected yet!');
+      return -1;
     }
   },
   resetSubscriptions() {
     if (this.connectedType) {
       while (activeSubscriptions.length > 0) {
-        this[this.connectedType].unsubscribe(activeSubscriptions.pop()!)
+        this[this.connectedType].unsubscribe(activeSubscriptions.pop()!);
       }
     } else {
-        console.warn('No sensor connected yet!');
-        return -1;
+      console.warn('No sensor connected yet!');
+      return -1;
     }
   },
   /**
@@ -214,7 +221,7 @@ const storeObj: Store = {
   removeToast(text: string): boolean {
     const i = this.toasts.findIndex((t) => t === text);
     if (i > -1) {
-      this.toasts.splice(i,1);
+      this.toasts.splice(i, 1);
       return true;
     } else {
       return false;
@@ -229,12 +236,12 @@ const storeObj: Store = {
   /**
    * Sets a connection and persists the tokens. if no tokens are provided but available in store
    * the tokens are set to the connection
-   * @param newConnection 
+   * @param newConnection
    */
   setConnection(c: Connection): void {
     this.connection = getConnectionTokens(c);
   }
-}
+};
 
 function getIdentifier(c: Connection): string {
   return '-' + c.BASE_URL.split('https://')[1];
@@ -244,23 +251,22 @@ export const store = reactive(storeObj);
 
 type StoreKey = keyof typeof store;
 
-const storePropsToPersist: StoreKey[] = [
-  'activeCard',
-  'cardDrawn',
-  'textInput',
-  'connection'
-];
+const storePropsToPersist: StoreKey[] = ['activeCard', 'cardDrawn', 'textInput', 'connection'];
 
 reloadFromStorage();
 
 storePropsToPersist.forEach((key) => {
-  watch(() => store[key], (m) => {
-    if (m == '') return; // so we don't reset the textInput on send
-                         // if user hits send and we have to reload
-                         // the textInput is restored and the user can
-                         // just hit send again
-    sessionStorage.setItem(STORE_KEY.TEMP + key, JSON.stringify(m));
-  }, {deep: true});
+  watch(
+    () => store[key],
+    (m) => {
+      if (m == '') return; // so we don't reset the textInput on send
+      // if user hits send and we have to reload
+      // the textInput is restored and the user can
+      // just hit send again
+      sessionStorage.setItem(STORE_KEY.TEMP + key, JSON.stringify(m));
+    },
+    { deep: true }
+  );
 });
 
 function reloadFromStorage() {
@@ -269,20 +275,62 @@ function reloadFromStorage() {
     if (prop != undefined) {
       try {
         store[key] = JSON.parse(prop) as never; // it makes me cry to do this, but if it makes TS happy...
-      } catch(e) {
+      } catch (e) {
         store[key] = prop as never;
       }
     }
   });
 }
 
+/**
+ * Logs errors to the local storage for later debugging. Only logs N errors, as defined
+ * by MAX_ERRORS_TO_LOG (overwriting oldest errors).
+ * @param e the error to log
+ */
+export function persistError(e: string) {
+  const MAX_ERRORS_TO_LOG = 100;
+  const ADDITIONAL_STORE_KEYS: StoreKey[] = [
+    'connectedType',
+    'lang',
+    'useTools',
+    'isDebug',
+    'connected'
+  ] as StoreKey[];
+
+  let errors = [];
+
+  try {
+    errors = JSON.parse(window.localStorage.getItem(STORE_KEY.ERROR) || '[]');
+  } catch {
+    console.warn('Error parsing error log.');
+  }
+
+  try {
+    let parsedError: unknown;
+    try {
+      parsedError = JSON.parse(e);
+    } catch {
+      parsedError = e;
+    }
+
+    errors.push({
+      date: new Date().toISOString(),
+      error: parsedError,
+      store: Object.fromEntries(
+        [...storePropsToPersist, ...ADDITIONAL_STORE_KEYS].map((k: StoreKey) => [k, storeObj[k]])
+      )
+    });
+
+    const persistItem = errors.splice(-MAX_ERRORS_TO_LOG);
+
+    window.localStorage.setItem(STORE_KEY.ERROR, JSON.stringify(persistItem));
+  } catch (err) {
+    console.warn('Could not persist error', err);
+  }
+}
+
 export function persist<T>(key: string, value: T) {
-  window.localStorage.setItem(
-    key, 
-    typeof value === 'string'
-      ? value
-      : JSON.stringify(value)
-  );
+  window.localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
 }
 
 export function hasPersisted(key: string): boolean {
@@ -294,8 +342,7 @@ export function getPersisted<T>(key: string): T | undefined {
   if (storageString === null) return undefined;
   try {
     return JSON.parse(storageString);
-  }
-  catch(e) {
+  } catch (e) {
     return storageString as T;
   }
 }
