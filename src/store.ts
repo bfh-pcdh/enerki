@@ -16,7 +16,7 @@ export enum STORE_KEY {
   TOKEN = 'enerki-token',
   SEARCH_TOKEN = 'tavily-token',
   TEMP = 'enerki-temp-',
-  ERROR = 'error-log'
+  ERROR = 'enerki-error-log'
 }
 
 export type Connection = (typeof ENV)[0];
@@ -301,6 +301,7 @@ export function persistError(e: string) {
 
   try {
     errors = JSON.parse(window.localStorage.getItem(STORE_KEY.ERROR) || '[]');
+    if (!Array.isArray(errors)) errors = [];
   } catch {
     console.warn('Error parsing error log.');
   }
@@ -326,6 +327,7 @@ export function persistError(e: string) {
     window.localStorage.setItem(STORE_KEY.ERROR, JSON.stringify(persistItem));
   } catch (err) {
     console.warn('Could not persist error', err);
+    
   }
 }
 
