@@ -283,8 +283,59 @@ function reloadFromStorage() {
 }
 
 /**
+ * Builds the mask for a single secret: keeps its last 3 characters for easier
+ * debugging, but never more than half of the secret. Empty secrets stay empty.
+ * @param secret  the secret to mask
+ * @returns       the mask to use as replacement (e.g. '***key3')
+ */
+function maskSecret(secret: string): string {
+  const SECRET_MASK = '***';
+
+  if (!secret) return '';
+  const keep = Math.min(3, Math.floor(secret.length / 2));
+  return SECRET_MASK + secret.slice(-keep);
+}
+
+/**
+ * Replaces all occurrences of the current connection's TOKEN and SEARCH_KEY
+ * in the given text. Their values can also show up outside of store.connection,
+ * e.g. in an error message dumping the request headers.
+ * @param text  the text possibly containing secrets
+ * @returns     the text with every occurrence of a secret masked
+ */
+function maskSecrets(text: string): string {
+  const secrets = [storeObj.connection.TOKEN, storeObj.connection.SEARCH_KEY]
+    .filter((secret) => secret.length > 0)
+    .sort((a, b) => b.length - a.length); // longest first to avoid partial masking
+  let masked = text;
+  for (const secret of secrets) {
+    masked = masked.split(secret).join(maskSecret(secret));
+  }
+  return masked;
+}
+
+/**
+ * Recursively masks the secrets in all strings of the given value
+ * (works on plain strings, arrays and nested objects)
+ * @param value the value possibly containing secrets
+ * @returns     a copy of the value with all secrets masked
+ */
+function maskDeep(value: unknown): unknown {
+  if (typeof value === 'string') return maskSecrets(value);
+  if (Array.isArray(value)) return value.map(maskDeep);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, maskDeep(v)]));
+  }
+  return value;
+}
+
+/**
  * Logs errors to the local storage for later debugging. Only logs N errors, as defined
  * by MAX_ERRORS_TO_LOG (overwriting oldest errors).
+ * Secrets (TOKEN and SEARCH_KEY of the current connection) are masked wherever
+ * they occur, e.g. in the error message itself or in the persisted store snapshot.
+ * The mask keeps the last 3 characters of a secret (at most half of it),
+ * empty secrets are left empty.
  * @param e the error to log
  */
 export function persistError(e: string) {
@@ -316,15 +367,19 @@ export function persistError(e: string) {
 
     errors.push({
       date: new Date().toISOString(),
-      error: parsedError,
+      error: maskDeep(parsedError),
       store: Object.fromEntries(
-        [...storePropsToPersist, ...ADDITIONAL_STORE_KEYS].map((k: StoreKey) => [k, storeObj[k]])
+        [...storePropsToPersist, ...ADDITIONAL_STORE_KEYS].map((k: StoreKey) => [k, maskDeep(storeObj[k])])
       )
     });
 
     const persistItem = errors.splice(-MAX_ERRORS_TO_LOG);
 
-    window.localStorage.setItem(STORE_KEY.ERROR, JSON.stringify(persistItem));
+    // search & mask the secrets wherever they occur (error message, store snapshot, ...)
+    window.localStorage.setItem(
+      STORE_KEY.ERROR,
+      JSON.stringify(persistItem.map((entry: unknown) => maskDeep(entry)))
+    );
   } catch (err) {
     console.warn('Could not persist error', err);
     
