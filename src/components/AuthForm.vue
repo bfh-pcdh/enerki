@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { i18n } from "@/assets/i18n";
-import { ref } from "vue";
-import { store, persist, STORE_KEY, getPersisted } from "../store";
+import { i18n } from '@/assets/i18n';
+import { ref } from 'vue';
+import { store, persist, STORE_KEY, getPersisted } from '../store';
 
-const llm_token = ref(getPersisted<string>(STORE_KEY.TOKEN) || "");
-const search_token = ref(getPersisted<string>(STORE_KEY.SEARCH_TOKEN) || "");
+const llm_token = ref(getPersisted<string>(STORE_KEY.TOKEN) || '');
+const search_token = ref(getPersisted<string>(STORE_KEY.SEARCH_TOKEN) || '');
 
 function setTokens() {
   persist(STORE_KEY.TOKEN, llm_token.value);
@@ -28,7 +28,7 @@ function setTokens() {
         style="width: 80%"
       />
       <button @click="setTokens" type="submit" :disabled="llm_token.length == 0">
-        {{ i18n("SAVE").toUpperCase() }}
+        {{ i18n('SAVE').toUpperCase() }}
       </button>
     </div>
   </form>
