@@ -13,7 +13,7 @@ LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://inference.proxy.ti.bfh.ch
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "glm-5.3-flash")
 MAX_DIFF_CHARS = int(os.environ.get("MAX_DIFF_CHARS", "40000"))
-MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "3000"))
+MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "8000"))
 
 SYSTEM_PROMPT = """Du bist ein erfahrener Code-Reviewer. Prüfe den Diff eines Pull Requests.
 Konzentriere dich auf Fehler, Sicherheitsprobleme, fehlende Fehlerbehandlung und fehlende Tests.
@@ -55,7 +55,7 @@ def ask_llm(title, description, diff):
     headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
     if LLM_API_KEY:
         headers["Authorization"] = f"Bearer {LLM_API_KEY}"
-    payload = json.dumps({
+    body = {
         "model": LLM_MODEL,
         "temperature": 0.2,
         "max_tokens": MAX_TOKENS,
@@ -64,23 +64,39 @@ def ask_llm(title, description, diff):
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Titel: {title}\nBeschreibung: {description}\n\nDiff:\n{diff}"},
         ],
-    }).encode()
+    }
+    body.update(json.loads(os.environ.get("LLM_EXTRA_BODY") or "{}"))  # z. B. Denkmodus abschalten
+    payload = json.dumps(body).encode()
     for attempt in range(1, 4):
         chunks, plain = [], []
+        stats = {"events": 0, "reasoning": 0, "finish": None}
         try:
             req = urllib.request.Request(f"{LLM_BASE_URL}/chat/completions", data=payload, headers=headers)
             with urllib.request.urlopen(req, timeout=180) as resp:  # Timeout gilt pro Leseoperation
                 for raw in resp:
                     line = raw.decode("utf-8", "replace").strip()
                     if not line.startswith("data:"):
-                        plain.append(line)  # Server hat Streaming ignoriert: normale JSON-Antwort
+                        if line:
+                            plain.append(line)  # Server hat Streaming ignoriert: normale JSON-Antwort
                         continue
                     data = line[5:].strip()
                     if data == "[DONE]":
                         break
-                    choices = json.loads(data).get("choices")
-                    if choices:
-                        chunks.append((choices[0].get("delta") or {}).get("content") or "")
+                    try:
+                        obj = json.loads(data)
+                    except ValueError:
+                        plain.append(line)
+                        continue
+                    stats["events"] += 1
+                    if obj.get("error"):
+                        raise RuntimeError(f"LLM meldet Fehler: {obj['error']}")
+                    choices = obj.get("choices")
+                    if not choices:
+                        continue
+                    delta = choices[0].get("delta") or {}
+                    chunks.append(delta.get("content") or "")
+                    stats["reasoning"] += len(delta.get("reasoning_content") or delta.get("reasoning") or "")
+                    stats["finish"] = choices[0].get("finish_reason") or stats["finish"]
             break
         except urllib.error.HTTPError as e:
             print(f"LLM HTTP {e.code} (Versuch {attempt}/3): {e.read()[:500]!r}", flush=True)
@@ -91,14 +107,18 @@ def ask_llm(title, description, diff):
             if attempt == 3:
                 raise
         time.sleep(10 * attempt)
-    if not chunks and plain:
+    if not "".join(chunks).strip() and plain:
         try:
             chunks = [json.loads("".join(plain))["choices"][0]["message"].get("content") or ""]
         except (ValueError, KeyError, IndexError, TypeError):
             pass
     text = re.sub(r"<think>.*?</think>", "", "".join(chunks), flags=re.S).strip()
     if not text:
-        raise RuntimeError("Leere Antwort vom Modell")
+        raise RuntimeError(
+            f"Leere Antwort vom Modell (finish_reason={stats['finish']}, Events={stats['events']}, "
+            f"Denktext-Zeichen={stats['reasoning']}, Rohdaten={' '.join(plain)[:300]!r}). "
+            "Bei finish_reason=length und Denktext: MAX_TOKENS erhöhen oder Denkmodus per LLM_EXTRA_BODY abschalten."
+        )
     return text
 
 
