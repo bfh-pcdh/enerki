@@ -58,46 +58,20 @@ def ask_llm(title, description, diff):
     body = {
         "model": LLM_MODEL,
         "temperature": 0.2,
-        "max_tokens": MAX_TOKENS,
-        "stream": True,  # hält die Verbindung aktiv, sonst bricht der Gateway bei langen Antworten mit 504 ab
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Titel: {title}\nBeschreibung: {description}\n\nDiff:\n{diff}"},
         ],
     }
     body.update(json.loads(os.environ.get("LLM_EXTRA_BODY") or "{}"))  # z. B. Denkmodus abschalten
-    payload = json.dumps(body).encode()
     for attempt in range(1, 4):
-        chunks, plain = [], []
-        stats = {"events": 0, "reasoning": 0, "finish": None}
         try:
-            req = urllib.request.Request(f"{LLM_BASE_URL}/chat/completions", data=payload, headers=headers)
-            with urllib.request.urlopen(req, timeout=180) as resp:  # Timeout gilt pro Leseoperation
-                for raw in resp:
-                    line = raw.decode("utf-8", "replace").strip()
-                    if not line.startswith("data:"):
-                        if line:
-                            plain.append(line)  # Server hat Streaming ignoriert: normale JSON-Antwort
-                        continue
-                    data = line[5:].strip()
-                    if data == "[DONE]":
-                        break
-                    try:
-                        obj = json.loads(data)
-                    except ValueError:
-                        plain.append(line)
-                        continue
-                    stats["events"] += 1
-                    if obj.get("error"):
-                        raise RuntimeError(f"LLM meldet Fehler: {obj['error']}")
-                    choices = obj.get("choices")
-                    if not choices:
-                        continue
-                    delta = choices[0].get("delta") or {}
-                    chunks.append(delta.get("content") or "")
-                    stats["reasoning"] += len(delta.get("reasoning_content") or delta.get("reasoning") or "")
-                    stats["finish"] = choices[0].get("finish_reason") or stats["finish"]
-            break
+            result = request_json(f"{LLM_BASE_URL}/chat/completions", headers, body, timeout=600)
+            text = result["choices"][0]["message"].get("content") or ""
+            text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+            if not text:
+                raise RuntimeError("Leere Antwort vom Modell")
+            return text
         except urllib.error.HTTPError as e:
             print(f"LLM HTTP {e.code} (Versuch {attempt}/3): {e.read()[:500]!r}", flush=True)
             if e.code not in (429, 502, 503, 504) or attempt == 3:
@@ -107,17 +81,9 @@ def ask_llm(title, description, diff):
             if attempt == 3:
                 raise
         time.sleep(10 * attempt)
-    if not "".join(chunks).strip() and plain:
-        try:
-            chunks = [json.loads("".join(plain))["choices"][0]["message"].get("content") or ""]
-        except (ValueError, KeyError, IndexError, TypeError):
-            pass
-    text = re.sub(r"<think>.*?</think>", "", "".join(chunks), flags=re.S).strip()
     if not text:
         raise RuntimeError(
-            f"Leere Antwort vom Modell (finish_reason={stats['finish']}, Events={stats['events']}, "
-            f"Denktext-Zeichen={stats['reasoning']}, Rohdaten={' '.join(plain)[:300]!r}). "
-            "Bei finish_reason=length und Denktext: MAX_TOKENS erhöhen oder Denkmodus per LLM_EXTRA_BODY abschalten."
+            f"Leere Antwort vom Modell"
         )
     return text
 
