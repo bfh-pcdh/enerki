@@ -12,8 +12,8 @@ GH_TOKEN = os.environ["GH_TOKEN"]
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://inference.proxy.ti.bfh.ch/v1").rstrip("/")
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "glm-5.3-flash")
-MAX_DIFF_CHARS = int(os.environ.get("MAX_DIFF_CHARS", "40000"))
-MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "8000"))
+MAX_DIFF_CHARS = int(os.environ.get("MAX_DIFF_CHARS", "60000"))
+MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "20000"))
 
 SYSTEM_PROMPT = """Du bist ein erfahrener Code-Reviewer. Prüfe den Diff eines Pull Requests.
 Konzentriere dich auf Fehler, Sicherheitsprobleme, fehlende Fehlerbehandlung und fehlende Tests.
