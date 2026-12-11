@@ -2,14 +2,14 @@
 import { i18n } from '@/assets/i18n';
 import { ref, watch } from 'vue';
 import { ENV } from '../../env';
-import { Connection, getPersisted, store, STORE_KEY, persist } from '../store';
+import { Connection, store } from '../store';
 const PACKAGE = require('../../package.json');
 const version = PACKAGE.version;
 const emit = defineEmits(['onClose']);
 
-const settings: Connection[] = ENV;
+const settings: Connection[] = [...ENV];
 
-let selected = ref<Connection>(store.connection);
+let selected = ref<Connection>({ ...store.connection });
 const llm_token = ref(selected.value.TOKEN || '');
 const search_token = ref(selected.value.SEARCH_KEY || '');
 

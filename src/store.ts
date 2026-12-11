@@ -244,7 +244,7 @@ const storeObj: Store = {
 };
 
 function getIdentifier(c: Connection): string {
-  return '-' + c.BASE_URL.split('https://')[1];
+  return '-' + new URL(c.BASE_URL).host;
 }
 
 export const store = reactive(storeObj);

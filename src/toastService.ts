@@ -171,7 +171,7 @@ const energyUsed = {
     ]
 };
 
-const webSearch = {
+const webSite = {
     de: [
         'enerKI ruft eine Website ab...'
     ],
@@ -180,7 +180,7 @@ const webSearch = {
     ]
 };
 
-const webSite = {
+const webSearch = {
     de: [
         'enerKI führt eine Internetsuche durch...'
     ],
