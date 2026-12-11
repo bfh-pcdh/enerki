@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { i18n } from "@/assets/i18n";
-import { ref, watch } from "vue";
-import { ENV } from "../../env";
-import { Connection, getPersisted, store, STORE_KEY, persist } from "../store";
-const PACKAGE = require("../../package.json");
+import { i18n } from '@/assets/i18n';
+import { ref, watch } from 'vue';
+import { ENV } from '../../env';
+import { Connection, getPersisted, store, STORE_KEY, persist } from '../store';
+const PACKAGE = require('../../package.json');
 const version = PACKAGE.version;
-const emit = defineEmits(["onClose"]);
+const emit = defineEmits(['onClose']);
 
 const settings: Connection[] = ENV;
 
 let selected = ref<Connection>(store.connection);
-const llm_token = ref(selected.value.TOKEN || "");
-const search_token = ref(selected.value.SEARCH_KEY || "");
+const llm_token = ref(selected.value.TOKEN || '');
+const search_token = ref(selected.value.SEARCH_KEY || '');
 
 watch(selected, (n) => {
   search_token.value = n.SEARCH_KEY;
@@ -22,7 +22,7 @@ function save(): void {
   if (selected.value) {
     store.setConnection(selected.value);
   }
-  emit("onClose");
+  emit('onClose');
 }
 
 function select(c: Connection): void {
@@ -30,12 +30,12 @@ function select(c: Connection): void {
   // c && store.setConnection(c);
 }
 
-function setToken(value: string, type: "llm" | "search") {
+function setToken(value: string, type: 'llm' | 'search') {
   switch (type) {
-    case "llm":
+    case 'llm':
       selected.value.TOKEN = value;
       break;
-    case "search":
+    case 'search':
       selected.value.SEARCH_KEY = value;
       break;
   }
@@ -46,25 +46,16 @@ function setToken(value: string, type: "llm" | "search") {
   <div class="settings-container">
     <section class="settings-section">
       <div>
-        <h1>{{ i18n("SETTINGS") }}</h1>
-        <p class="version">{{ i18n("VERSION_LABEL") }} {{ version }}</p>
+        <h1>{{ i18n('SETTINGS') }}</h1>
+        <p class="version">{{ i18n('VERSION_LABEL') }} {{ version }}</p>
       </div>
     </section>
 
     <section class="settings-section">
       <div class="form-group">
-        <label for="connections">{{ i18n("SELECT_AI") }}</label>
-        <select
-          id="connections"
-          name="connections"
-          v-model="selected"
-          @change="select(selected)"
-        >
-          <option
-            v-for="connection of settings"
-            :key="connection.NAME"
-            :value="connection"
-          >
+        <label for="connections">{{ i18n('SELECT_AI') }}</label>
+        <select id="connections" name="connections" v-model="selected" @change="select(selected)">
+          <option v-for="connection of settings" :key="connection.NAME" :value="connection">
             {{ connection.NAME }}
           </option>
         </select>
@@ -74,7 +65,7 @@ function setToken(value: string, type: "llm" | "search") {
     <section class="settings-section">
       <div class="token-line">
         <div class="token-label">
-          <label for="llm-token"> {{ i18n("ENTER_TOKEN") }} {{ selected.NAME }} </label>
+          <label for="llm-token"> {{ i18n('ENTER_TOKEN') }} {{ selected.NAME }} </label>
         </div>
 
         <div class="token-input">
@@ -85,7 +76,7 @@ function setToken(value: string, type: "llm" | "search") {
             :placeholder="i18n('ENTER_TOKEN') + selected.NAME"
           />
           <button @click="setToken(llm_token, 'llm')">
-            {{ i18n("SET") }}
+            {{ i18n('SET') }}
           </button>
         </div>
       </div>
@@ -103,7 +94,7 @@ function setToken(value: string, type: "llm" | "search") {
             :placeholder="i18n('ENTER_TOKEN') + ' TAVILY'"
           />
           <button @click="setToken(search_token, 'search')">
-            {{ i18n("SET") }}
+            {{ i18n('SET') }}
           </button>
         </div>
       </div>
@@ -120,7 +111,7 @@ function setToken(value: string, type: "llm" | "search") {
 
     <footer class="settings-footer">
       <button class="close-button" @click="save">
-        {{ i18n("SAVE") }}
+        {{ i18n('SAVE') }}
       </button>
     </footer>
   </div>

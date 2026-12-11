@@ -56,8 +56,9 @@ const loadingStyle = computed(() => {
  * @returns             an estimation of energy (in Wh), based on the number of in- and output tokens
  */
 function estimateEnergyUsage(inputTokens: number, outputTokens: number) {
-  const joule = inputTokens * Number(store.connection.JOULE_PER_INPUT_TOKEN) +
-                outputTokens * Number(store.connection.JOULE_PER_OUTPUT_TOKEN)
+  const joule =
+    inputTokens * Number(store.connection.JOULE_PER_INPUT_TOKEN) +
+    outputTokens * Number(store.connection.JOULE_PER_OUTPUT_TOKEN);
   return joule / 3600; // 1 J is a Ws, so 1 Wh has 3600 J
 }
 
@@ -81,17 +82,31 @@ function isLastMessage(index: number): boolean {
   return store.getVisibleMessages().length - index === 1;
 }
 
-function getUsageInfoString(usage: {input_tokens: number, output_tokens: number}, duration: number): string {
+function getUsageInfoString(
+  usage: { input_tokens: number; output_tokens: number },
+  duration: number
+): string {
   const BR = '\n';
-  const wh = estimateEnergyUsage(
-    usage.input_tokens,
-    usage.output_tokens
+  const wh = estimateEnergyUsage(usage.input_tokens, usage.output_tokens);
+  return (
+    '- Input tokens: ' +
+    usage.input_tokens +
+    BR +
+    '- Output tokens: ' +
+    usage.output_tokens +
+    BR +
+    '- ' +
+    duration +
+    ' s' +
+    BR +
+    '- ' +
+    wh.toFixed(2) +
+    ' Wh' +
+    BR +
+    '- ~' +
+    getKiloCalsFromWatthour(wh) +
+    ' kcal'
   );
-  return '- Input tokens: ' + usage.input_tokens + BR +
-         '- Output tokens: ' + usage.output_tokens + BR +
-         '- ' + duration + ' s' + BR +
-         '- ' + wh.toFixed(2) + ' Wh' + BR +
-         '- ~' + getKiloCalsFromWatthour(wh) + ' kcal'
 }
 
 /**
@@ -99,22 +114,24 @@ function getUsageInfoString(usage: {input_tokens: number, output_tokens: number}
  * @param query the search string to query
  */
 function runSearch(query: string): Promise<string> {
-  return axios.post(
-    store.connection.SEARCH_URL,
-    {
-      query: query,
-      search_depth: 'basic',
-      include_favicon: false,
-      include_usage: true,
-    },
-    {
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${store.connection.SEARCH_KEY}`,
+  return axios
+    .post(
+      store.connection.SEARCH_URL,
+      {
+        query: query,
+        search_depth: 'basic',
+        include_favicon: false,
+        include_usage: true
       },
-      timeout: 0,
-    }
-  ).then((res) => JSON.stringify(res.data));
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${store.connection.SEARCH_KEY}`
+        },
+        timeout: 0
+      }
+    )
+    .then((res) => JSON.stringify(res.data));
   // return axios
   //   .get(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`)
   //   .then((res) => JSON.stringify(res.data));
@@ -125,7 +142,9 @@ function runSearch(query: string): Promise<string> {
  * @param url the url to fetch
  */
 function fetchUrl(url: string): Promise<string> {
-  return axios.get(url).then((res) => res.data.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ''));
+  return axios
+    .get(url)
+    .then((res) => res.data.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ''));
 }
 
 /**
@@ -166,10 +185,12 @@ async function sendWithTools(): Promise<any> {
   const body: API_BODY = {
     model: store.connection.MODEL,
     messages: [...store.chatMessages],
-    tools: store.getUseTools() ? [
-      SEARCH_TOOL,
-      // WEBSITE_TOOL disabled because it is too buggy right now
-    ] : [],
+    tools: store.getUseTools()
+      ? [
+          SEARCH_TOOL
+          // WEBSITE_TOOL disabled because it is too buggy right now
+        ]
+      : [],
     tool_choice: 'auto',
     reasoning: {
       effort: store.connection.REASONING
@@ -211,7 +232,7 @@ async function sendWithTools(): Promise<any> {
       const args = JSON.parse(call.function.arguments);
       switch (call.function.name) {
         case TOOL_TYPE.SEARCH:
-          ToastService.toolToast(TOOL_TYPE.SEARCH)
+          ToastService.toolToast(TOOL_TYPE.SEARCH);
           messages.push({
             role: USER_ROLE.TOOL,
             tool_call_id: call.id,
@@ -219,7 +240,7 @@ async function sendWithTools(): Promise<any> {
           });
           break;
         case TOOL_TYPE.SITE:
-          ToastService.toolToast(TOOL_TYPE.SITE)
+          ToastService.toolToast(TOOL_TYPE.SITE);
           messages.push({
             role: USER_ROLE.TOOL,
             tool_call_id: call.id,
@@ -262,7 +283,6 @@ function send() {
   chat.value.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' });
 
   const time = Date.now();
-
 
   Promise.all([
     ToastService.startToast().then(() => {
@@ -356,9 +376,7 @@ function setPrompt(prompt: ExamplePrompt) {
           : ''
       "
       :title="
-        i == store.getVisibleMessages().length - 1 && message.role == USER_ROLE.AI
-          ? usageInfo
-          : ''
+        i == store.getVisibleMessages().length - 1 && message.role == USER_ROLE.AI ? usageInfo : ''
       "
     >
       <div v-if="message.loading" class="spinner-border" role="status">
@@ -373,9 +391,7 @@ function setPrompt(prompt: ExamplePrompt) {
     @on-select-prompt="setPrompt"
     :user-inputting="userInput"
     v-if="
-      !store.isPedalling() &&
-      store.getExamplePrompts().length > 0 &&
-      store.examplePromptsVisible
+      !store.isPedalling() && store.getExamplePrompts().length > 0 && store.examplePromptsVisible
     "
   />
 
@@ -385,11 +401,7 @@ function setPrompt(prompt: ExamplePrompt) {
       type="text"
       v-model="store.textInput"
       :placeholder="
-        i18n(
-          store.getExamplePrompts().length > 0
-            ? 'CHAT_PLACEHOLDER_PROMPTS'
-            : 'CHAT_PLACEHOLDER'
-        )
+        i18n(store.getExamplePrompts().length > 0 ? 'CHAT_PLACEHOLDER_PROMPTS' : 'CHAT_PLACEHOLDER')
       "
       @input="inputting"
       ref="chatInput"
@@ -426,7 +438,9 @@ li:first-child {
   border-radius: 1em;
   width: 75%;
   margin-top: 1em;
-  transition: opacity 1.2s ease, filter 1.2s ease;
+  transition:
+    opacity 1.2s ease,
+    filter 1.2s ease;
 }
 .chat-user {
   background-color: #64788b;
