@@ -1,15 +1,55 @@
 import { store } from "@/store";
 
-export function i18n(key: string): string {
-    return Object.hasOwn(KEYS, key)
-        ? KEYS[key][store.lang]
-        : KEYS.NOTFOUND[store.lang]
+export function i18n(key: TRANSLATE_KEY): string {
+    return Object.hasOwn(TRANSLATION, key)
+        ? TRANSLATION[key][store.lang]
+        : TRANSLATION.NOTFOUND[store.lang] + key
 }
 
-const KEYS: {[key: string]: {de: string, fr: string}} = {
+export const TRANSLATE_KEYS = [
+      'AUTH_CONFIRM',
+      'AUTH_PERSIST',
+      'CHAT_PLACEHOLDER',
+      'CHAT_PLACEHOLDER_PROMPTS',
+      'CLOSE',
+      'CONNECT_DEBUG',
+      'CONNECT_DEBUG_TOOLTIP',
+      'CONNECT_INSTRUCTIONS',
+      'CONNECT_NOTCONNECTED',
+      'CONNECT_POWERMETER',
+      'CONNECT_POWERMETER_TOOLTIP',
+      'CONNECT_TITLE',
+      'ENTER_TOKEN',
+      'ERROR',
+      'GO',
+      'LANGUAGE',
+      'NEW_CARD',
+      'POWERSIM_LABEL',
+      'POWERSIM_WATT',
+      'QUIZCARD_DESCRIPTION',
+      'QUIZCARD_INSTRUCTION',
+      'QUIZCARD_TITLE',
+      'READY',
+      'RESET',
+      'RESET_USER',
+      'SAVE',
+      'SELECT_AI',
+      'SET',
+      'SETTINGS',
+      'SHOW_CARD',
+      'STEADY',
+      'TOOL_USE_OFF',
+      'TOOL_USE_ON',
+      'UNKNOWN_ERROR',
+      'VERSION_LABEL'
+    ];
+
+export type TRANSLATE_KEY = typeof TRANSLATE_KEYS[number];
+
+const TRANSLATION: {[key: string]: {de: string, fr: string}} = {
     NOTFOUND: {
-        de: '[nicht übersetzt]',
-        fr: '[non traduit]'
+        de: '[nicht übersetzt]: ',
+        fr: '[non traduit] : '
     },
     RESET_USER: {
         de: 'Soll enerKI für eine·n neue·n Benutzer·in zurückgesetzt werden?',

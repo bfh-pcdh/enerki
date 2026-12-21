@@ -24,6 +24,15 @@ npm run dev
 npm run build
 ```
 
+### Run Unit Tests
+
+```sh
+npm run test        # single run (also used in CI)
+npm run test:watch  # watch mode for development
+```
+
+The tests are written with [Vitest](https://vitest.dev) and run in a jsdom environment. Services, the store and components are tested in `tests/`; hardware access (ANT+/WebUSB) and HTTP calls are mocked, so no sensor or network is needed.
+
 ## Changelog
 ### 2026-12-04 V0.10.3
 - Log errors to storage for debugging after incidents

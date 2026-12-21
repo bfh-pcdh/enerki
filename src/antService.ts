@@ -8,11 +8,6 @@ export type AntSubscription = {
 }
 export type AntCallback = (current: AntSubscription) => void;
 
-type Quantity = {
-    value: number;
-    unit: string;
-}
-
 /**
  * Abstract class as base for the actual ANT+ services
  *  -> see PowerService for bicycle power meter
@@ -39,7 +34,7 @@ export abstract class AntService {
             });
 
         } catch (e) {
-            console.log('caught an error', e);
+            console.error('Caught an error: ', (e as Error).message);
         }
     }
 
@@ -90,7 +85,7 @@ export abstract class AntService {
      *                            - total:      the current accumulated total of effort
      *                            - value:      the current value reported by the sensor
      *                            - percent:    the percentage of the target reached yet
-     * @param autoUnsubscribe?  if the subscription should end when more than 100% is reached
+     * @param autoUnsubscribe?  if the subscription should end when more than 100% is reached (default: false)
      * @returns                 the index of the subscription (use to unsubscribe)
      */
     startAndSubscribe(target: number, callback: AntCallback, autoUnsubscribe?: boolean): number {
@@ -280,7 +275,6 @@ export class PowerService extends AntService {
      * ⚠️ Keep in mind that this method MUST be called by user action!
      */
     connect() {
-        console.log('connect', this.debug, this.sensor)
         if (this.debug) { // debug mode with fake data
             this.fakeData();
         } else if (this.sensor) { // prod mode with actual data from power sensor
