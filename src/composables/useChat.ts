@@ -130,9 +130,6 @@ export function useChat({ chatListRef, chatInputRef, onAnswer, onError }: UseCha
         }
       )
       .then((res) => JSON.stringify(res.data));
-    // return axios
-    //   .get(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`)
-    //   .then((res) => JSON.stringify(res.data));
   }
 
   /**

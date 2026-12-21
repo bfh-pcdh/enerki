@@ -19,7 +19,7 @@ const chat = useTemplateRef<HTMLElement>('chat-list');
 const chatInput = useTemplateRef<HTMLElement>('chatInput');
 
 const md = markdownit({
-  html: true,
+  html: false,
   linkify: true,
   typographer: true
 });
