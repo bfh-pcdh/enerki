@@ -25,11 +25,6 @@ function save(): void {
   emit('onClose');
 }
 
-function select(c: Connection): void {
-  // selected.value = c;
-  // c && store.setConnection(c);
-}
-
 function setToken(value: string, type: 'llm' | 'search') {
   switch (type) {
     case 'llm':
@@ -54,7 +49,7 @@ function setToken(value: string, type: 'llm' | 'search') {
     <section class="settings-section">
       <div class="form-group">
         <label for="connections">{{ i18n('SELECT_AI') }}</label>
-        <select id="connections" name="connections" v-model="selected" @change="select(selected)">
+        <select id="connections" name="connections" v-model="selected">
           <option v-for="connection of settings" :key="connection.NAME" :value="connection">
             {{ connection.NAME }}
           </option>
