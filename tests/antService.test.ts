@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AntService, HeartRateService, PowerService } from '@/antService';
+import { beforeEach } from 'node:test';
 
 /**
  * Konkrete Subklasse, um die protected Methoden der abstrakten
@@ -27,7 +28,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+beforeEach(() => {
+    // Ausgabe unterdrücken, damit der Test-Output lesbar bleibt
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+})
+
 describe('AntService (Basisklasse)', () => {
+
+
   it('erkennt, wenn kein WebUSB-Stick verfügbar ist', () => {
     const service = new TestAntService();
     expect(service.stickAvailable()).toBe(false);
@@ -165,6 +174,14 @@ describe('PowerService', () => {
     service.setDebugWatt(50);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+    it('PowerService resetten', () => {
+    const service = new PowerService();
+    service.reset()
+    expect(service.lastBeat).toBe(0);
+    expect(service.accumulatedPower).toBe(0);
+    expect(service.debugWatt).toBe(0);
   });
 
   it('erzeugt im Debug-Modus alle 1250 ms Daten aus dem simulierten Watt-Wert', () => {

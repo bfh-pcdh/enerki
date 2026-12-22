@@ -244,7 +244,13 @@ const storeObj: Store = {
 };
 
 function getIdentifier(c: Connection): string {
-  return '-' + new URL(c.BASE_URL).host;
+  try {
+    return '-' + new URL(c.BASE_URL).host;
+  }
+  catch(e) {
+    // if BASE_URL is not a real url, we just return the BASE_URL as string
+    return c.BASE_URL;
+  }
 }
 
 export const store = reactive(storeObj);

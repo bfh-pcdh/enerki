@@ -21,17 +21,17 @@ describe('i18n', () => {
   });
 
   it('liefert für unbekannte Keys einen Fallback-Text', () => {
-    expect(i18n('GIBTS_NICHT')).toBe('[nicht übersetzt]: GIBTS_NICHT');
+    expect((i18n as (k: string) => string)('GIBTS_NICHT')).toBe('[nicht übersetzt]: GIBTS_NICHT');
     store.lang = LANG.FR;
-    expect(i18n('GIBTS_NICHT')).toBe('[non traduit] : GIBTS_NICHT');
+    expect((i18n as (k: string) => string)('GIBTS_NICHT')).toBe('[non traduit] : GIBTS_NICHT');
   });
 
   it('liefert für alle bekannten Keys in beiden Sprachen einen nicht-leeren Text', () => {
-    for (const key of Object.keys(TRANSLATE_KEYS)) {
-      store.lang = LANG.DE;
-      expect(i18n(key).trim(), `de-Übersetzung für ${key}`).toBeTruthy();
-      store.lang = LANG.FR;
-      expect(i18n(key).trim(), `fr-Übersetzung für ${key}`).toBeTruthy();
+    for (const key of TRANSLATE_KEYS) {
+      for (const lang of Object.values(LANG) as LANG[]) {
+        store.lang = lang;
+        expect(i18n(key).trim(), `${store.lang}-Übersetzung für ${key}`).toBeTruthy();
+      }
     }
     store.lang = LANG.DE;
   });

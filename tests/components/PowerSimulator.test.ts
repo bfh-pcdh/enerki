@@ -46,8 +46,8 @@ describe('PowerSimulator', () => {
     const wrapper = mount(PowerSimulator, { props: { debug: true, watt: 0 } });
 
     expect(wrapper.find('input[type="range"]').exists()).toBe(true);
-    await wrapper.find('input').setValue('250');
+    await wrapper.find('input').setValue(250);
 
-    expect(setDebugWatt).toHaveBeenCalledWith('250');
+    expect(setDebugWatt).toHaveBeenCalledWith(250);
   });
 });

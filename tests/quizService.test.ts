@@ -18,6 +18,7 @@ describe('QuizService.drawRandomQuizCard', () => {
   });
 
   it('zieht nie zweimal hintereinander dieselbe Karte', () => {
+    expect(QUIZ.length).toBeGreaterThan(1); // test only makes sense when there is more than 1 card
     let previous = QuizService.drawRandomQuizCard();
     for (let i = 0; i < 200; i++) {
       const card = QuizService.drawRandomQuizCard();

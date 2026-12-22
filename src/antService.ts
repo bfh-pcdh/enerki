@@ -1,4 +1,5 @@
 import { WebUsbStick, HeartRateSensor, BicyclePowerSensor } from 'ant-plus-next';
+import { ERR } from './models';
 
 export type AntSubscription = {
     target: number; 
@@ -27,14 +28,23 @@ export abstract class AntService {
             this.stick = new WebUsbStick();
             this.stick.on('shutdown', () => {
                 console.log('Stick shutdown detected');
+                const e = new Error('ANT+ stick shut down.');
+                e.name = ERR.ANT_SHUTDOWN;
+                throw e;
             });
 
             this.stick.on('unhandled', (data) => {
                 console.warn('Unhandled event received:', data);
+                const e = new Error('Unexpected event from ANT stick');
+                e.name = ERR.ANT_UNEXPECTED;
+                throw e;
             });
 
         } catch (e) {
-            console.error('Caught an error: ', (e as Error).message);
+            if (e instanceof Error && [ERR.ANT_SHUTDOWN as string, ERR.ANT_UNEXPECTED as string].includes(e.name)) {
+                throw e;
+            }
+            console.error('Caught an error: ', e instanceof Error ? e.message : String(e));
         }
     }
 
@@ -71,7 +81,10 @@ export abstract class AntService {
             });
         }
         catch(e) {
-            console.error('USB Connection failed', e);
+            const err = e as Error;
+            console.error('USB Connection failed', err.message);
+            err.name = ERR.ANT_CONNECTION_FAILED;
+            throw err;
         }
     }
 

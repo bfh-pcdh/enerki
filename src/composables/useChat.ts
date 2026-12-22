@@ -1,5 +1,5 @@
 import { computed, ref, type ShallowRef } from 'vue';
-import { API_BODY, ExamplePrompt, type Message, TOOL_TYPE, USER_ROLE } from '@/models';
+import { API_BODY, ERR, ExamplePrompt, type Message, TOOL_TYPE, USER_ROLE } from '@/models';
 import axios from 'axios';
 import { store } from '@/store';
 import { type AntSubscription } from '@/antService';
@@ -183,7 +183,7 @@ export function useChat({ chatListRef, chatInputRef, onAnswer, onError }: UseCha
       tools: store.getUseTools()
         ? [
             SEARCH_TOOL
-            // WEBSITE_TOOL disabled because it is too buggy right now
+            // WEBSITE_TOOL temporary disabled because it is too buggy right now
           ]
         : [],
       tool_choice: 'auto',
@@ -245,6 +245,10 @@ export function useChat({ chatListRef, chatInputRef, onAnswer, onError }: UseCha
         }
       }
     }
+
+    const e = new Error('Reached maximum of ' + store.connection.MAX_TOOL_CALLS + ' tool calls.');
+    e.name = ERR.MAX_TOOL_CALLS;
+    throw e;
   }
 
   /**

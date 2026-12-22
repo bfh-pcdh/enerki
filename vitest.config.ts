@@ -14,6 +14,12 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.ts'],
     // clear call history between tests, but keep implementations
-    clearMocks: true
+    clearMocks: true,
+    coverage: {
+      provider: 'v8',
+      reporters: ['text', 'html', 'json'],
+      include: ['src/**'],
+      exclude: ['src/main.ts', 'src/shims-vue.d.ts', 'src/index.html', 'src/assets/**']
+    }
   }
 });

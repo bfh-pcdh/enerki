@@ -58,3 +58,10 @@ export type API_BODY = {
       follow_up_generation: boolean;
     };
   };
+
+export enum ERR {
+  ANT_SHUTDOWN = 'ant-shutdown',
+  ANT_UNEXPECTED = 'ant-unexpected',
+  ANT_CONNECTION_FAILED = 'ant-connection-failed',
+  MAX_TOOL_CALLS = 'max-tool-calls'
+};

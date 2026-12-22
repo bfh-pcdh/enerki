@@ -33,6 +33,14 @@ npm run test:watch  # watch mode for development
 
 The tests are written with [Vitest](https://vitest.dev) and run in a jsdom environment. Services, the store and components are tested in `tests/`; hardware access (ANT+/WebUSB) and HTTP calls are mocked, so no sensor or network is needed.
 
+### Test Coverage
+
+```sh
+npm run test:coverage
+```
+
+Generates a coverage report (V8 provider) for `src/` — a summary is printed to the console, an interactive HTML report is written to `coverage/index.html`.
+
 ## Changelog
 ### 2026-12-04 V0.10.3
 - Log errors to storage for debugging after incidents

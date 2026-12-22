@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { store } from '@/store';
-import { ref, watch } from 'vue';
-import { i18n } from '@/assets/i18n';
+import { store } from "@/store";
+import { ref, watch } from "vue";
+import { i18n } from "@/assets/i18n";
 
 const MIN_WATT = 0;
 const MAX_WATT = 500;
 
 const props = defineProps({
   debug: Boolean,
-  watt: Number
+  watt: Number,
 });
 
 const simulatedWatt = ref(MIN_WATT);
 
-watch(simulatedWatt, () => store.power.setDebugWatt(simulatedWatt.value));
+watch(simulatedWatt, () => store.power.setDebugWatt(Number(simulatedWatt.value)));
 
 function getBackgroundColor(): string {
   const calcWatt = (props.debug ? simulatedWatt.value : props.watt) || 0;
@@ -35,17 +35,25 @@ function getBackgroundColor(): string {
     t = (clamped - MAX_WATT / 2) / (MAX_WATT / 2);
   }
 
-  return `background-color: rgba(${Math.round(start.r + (end.r - start.r) * t)}, ${Math.round(
-    start.g + (end.g - start.g) * t
-  )}, ${Math.round(start.b + (end.b - start.b) * t)}, 0.5)`;
+  return `background-color: rgba(${Math.round(
+    start.r + (end.r - start.r) * t
+  )}, ${Math.round(start.g + (end.g - start.g) * t)}, ${Math.round(
+    start.b + (end.b - start.b) * t
+  )}, 0.5)`;
 }
 </script>
 
 <template>
   <div class="power" :style="getBackgroundColor()" v-if="debug || (watt && watt > 0)">
-    <h3>{{ i18n('POWERSIM_LABEL') }}</h3>
-    <span class="watts">{{ watt + ' ' + i18n('POWERSIM_WATT') }}</span>
-    <input type="range" v-if="debug" v-model="simulatedWatt" :min="MIN_WATT" :max="MAX_WATT" />
+    <h3>{{ i18n("POWERSIM_LABEL") }}</h3>
+    <span class="watts">{{ watt + " " + i18n("POWERSIM_WATT") }}</span>
+    <input
+      type="range"
+      v-if="debug"
+      v-model="simulatedWatt"
+      :min="MIN_WATT"
+      :max="MAX_WATT"
+    />
   </div>
 </template>
 

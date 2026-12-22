@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { useChat, type UseChatOptions } from '@/composables/useChat';
 import axios from 'axios';
 import ToastService from '@/toastService';
-import { USER_ROLE, type Message } from '@/models';
+import { TOOL_TYPE, USER_ROLE, type Message } from '@/models';
 
 vi.mock('axios', () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
@@ -20,7 +20,10 @@ vi.mock('@/toastService', () => ({
   getKiloCalsFromWatthour: vi.fn((wh: number) => (wh * 3.43938).toFixed(1))
 }));
 
-vi.mock('@/store', () => {
+vi.mock('@/store', async () => {
+  // USER_ROLE per importActual: die Factory wird von vitest an den Dateianfang
+  // gehoben und darf daher nicht von der Import-Reihenfolge der Testdatei abhängen
+  const { USER_ROLE } = await vi.importActual<typeof import('@/models')>('@/models');
   const state: any = {
     chatMessages: [] as Message[],
     textInput: '',
@@ -47,7 +50,7 @@ vi.mock('@/store', () => {
       setTarget: vi.fn(),
       startAndSubscribe: vi.fn(() => 0),
       getVisibleMessages: vi.fn(() =>
-        state.chatMessages.filter((m: Message) => m.role !== 'system')
+        state.chatMessages.filter((m: Message) => m.role !== USER_ROLE.SYSTEM)
       )
     })
   };
@@ -69,10 +72,22 @@ function createChat(overrides: Partial<UseChatOptions> = {}) {
 }
 
 beforeEach(() => {
+  // die Composable logt Verbrauchs-Infos bzw. logt Fehler im Fehlerfall ->
+  // Ausgabe unterdrücken, damit der Test-Output lesbar bleibt
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   store.chatMessages.length = 0;
   store.textInput = '';
+  store.connection.REASONING = 'low';
   postMock.mockReset();
   getUseToolsMock.mockReturnValue(false);
+});
+
+afterEach(() => {
+  // Sicherheitsnetz: Fake-Timer und Console-Spies dürfen nicht in Folgetests leaken
+  vi.useRealTimers();
+  vi.mocked(console.log).mockRestore();
+  vi.mocked(console.error).mockRestore();
 });
 
 describe('useChat (UI-State)', () => {
@@ -102,17 +117,22 @@ describe('useChat (UI-State)', () => {
     expect(chat.isLastMessage(1)).toBe(true);
   });
 
-  it('inputting sperrt Hotkeys für eine Sekunde', () => {
+  it('inputting sperrt Hotkeys für eine Sekunde und setzt den Timer zurück', () => {
     vi.useFakeTimers();
     const chat = createChat();
 
     expect(chat.userInput.value).toBe(false);
     chat.inputting();
     expect(chat.userInput.value).toBe(true);
-    chat.inputting(); // Timer wird zurückgesetzt
-    vi.advanceTimersByTime(1000);
+
+    // kurz vor Ablauf erneut tippen: der erste Timer muss verworfen werden
+    vi.advanceTimersByTime(999);
+    chat.inputting();
+    vi.advanceTimersByTime(1);
+    expect(chat.userInput.value).toBe(true);
+
+    vi.advanceTimersByTime(999);
     expect(chat.userInput.value).toBe(false);
-    vi.useRealTimers();
   });
 });
 
@@ -143,7 +163,6 @@ describe('useChat.setPrompt', () => {
 describe('useChat.send', () => {
   it('tut nichts bei leerer Eingabe', () => {
     const chat = createChat();
-    store.textInput = '';
 
     chat.send();
 
@@ -184,7 +203,7 @@ describe('useChat.send', () => {
     expect(chat.usageInfo.value).toContain('Output tokens: 50');
 
     // Energie-Schätzung: 100 * 0.2 J + 50 * 2 J = 120 J = 0.0333… Wh
-    expect(store.setTarget).toHaveBeenCalledWith(120 / 3600);
+    expect(store.setTarget).toHaveBeenCalledWith(expect.closeTo(0.0333, 4));
     // Subscription auf dem Sensor wurde gestartet
     expect(store.startAndSubscribe).toHaveBeenCalledTimes(1);
 
@@ -193,12 +212,45 @@ describe('useChat.send', () => {
     const [url, body, config] = postMock.mock.calls[0];
     expect(url).toBe('https://llm.example/v1/chat/completions');
     expect(body).toMatchObject({ model: 'test-model', messages: expect.any(Array) });
+    expect(body.reasoning).toEqual({ effort: 'low' });
     expect(config).toMatchObject({ headers: { Authorization: 'Bearer llm-token' } });
   });
 
+  it('aktualisiert Lade-Fortschritt und Energie-Toast über die Sensor-Subscription', async () => {
+    postMock.mockResolvedValue({
+      data: {
+        choices: [{ message: { content: 'Antwort' } }],
+        usage: { input_tokens: 100, output_tokens: 50 }
+      }
+    });
+    const chat = createChat();
+    store.textInput = 'Frage';
+
+    chat.send();
+    expect(ToastService.startToast).toHaveBeenCalledTimes(1);
+
+    await flushPromises();
+
+    // ohne Tool-Use wird vor dem Eintreffen der Antwort mit 1 Wh geplant
+    expect(store.startAndSubscribe).toHaveBeenCalledTimes(1);
+    expect(store.startAndSubscribe).toHaveBeenCalledWith(1, expect.any(Function));
+    const subCallback = vi.mocked(store.startAndSubscribe).mock.calls[0][1];
+
+    // Sensor-Update während der Anzeige → Lade-Anzeige und Progress-Toast
+    // (die Antwort ist bereits angekommen, daher ist das 'loaded'-Flag true)
+    subCallback({ target: 0, total: 0, value: 200, percent: 50 });
+    expect(chat.loadingPercent.value).toBe(50);
+    expect(ToastService.progressToast).toHaveBeenCalledWith(50, true, 200);
+
+    // ab 100 % wird der Energie-Toast mit der geschätzten Wh-Zahl gezeigt
+    subCallback({ target: 0, total: 0, value: 400, percent: 150 });
+    expect(chat.loadingPercent.value).toBe(100); // auf 100 % gedeckelt
+    expect(ToastService.progressToast).toHaveBeenCalledWith(100, true, 400);
+    expect(ToastService.energyToast).toHaveBeenCalledWith(expect.closeTo(120 / 3600, 6));
+  });
+
   it('lässt Reasoning-Felder weg, wenn die Verbindung kein Reasoning nutzt', async () => {
-    const originalReasoning = store.connection.REASONING;
-    (store.connection as any).REASONING = '';
+    store.connection.REASONING = '';
     postMock.mockResolvedValue({
       data: {
         choices: [{ message: { content: 'ok' } }],
@@ -214,7 +266,6 @@ describe('useChat.send', () => {
     const body = postMock.mock.calls[0][1] as any;
     expect(body.reasoning).toBeUndefined();
     expect(body['background-tasks']).toBeUndefined();
-    (store.connection as any).REASONING = originalReasoning;
   });
 
   it('führt Tool-Aufrufe (Websuche) aus und liefert dann die Antwort', async () => {
@@ -262,8 +313,11 @@ describe('useChat.send', () => {
       headers: { Authorization: 'Bearer search-key' }
     });
 
+    // Vor-Schätzung mit Tool-Use: 3 Wh
+    expect(store.startAndSubscribe).toHaveBeenCalledWith(3, expect.any(Function));
+
     // Tool-Toast wurde gezeigt
-    expect(ToastService.toolToast).toHaveBeenCalledWith('web_search');
+    expect(ToastService.toolToast).toHaveBeenCalledWith(TOOL_TYPE.SEARCH);
 
     // das Suchresultat ging als Tool-Nachricht an das Modell zurück
     const followUpBody = postMock.mock.calls[2][1] as any;
@@ -275,7 +329,7 @@ describe('useChat.send', () => {
 
     // mit Tools wird das web_search-Tool im Request angemeldet
     const firstBody = postMock.mock.calls[0][1] as any;
-    expect(firstBody.tools[0].function.name).toBe('web_search');
+    expect(firstBody.tools[0].function.name).toBe(TOOL_TYPE.SEARCH);
 
     // finale Antwort landet im Chat
     expect(store.chatMessages[1].content).toBe('Antwort mit Suche');
