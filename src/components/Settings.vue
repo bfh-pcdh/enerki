@@ -2,14 +2,14 @@
 import { i18n } from '@/assets/i18n';
 import { ref, watch } from 'vue';
 import { ENV } from '../../env';
-import { Connection, getPersisted, store, STORE_KEY, persist } from '../store';
+import { Connection, store } from '../store';
 const PACKAGE = require('../../package.json');
 const version = PACKAGE.version;
 const emit = defineEmits(['onClose']);
 
-const settings: Connection[] = ENV;
+const settings: Connection[] = [...ENV];
 
-let selected = ref<Connection>(store.connection);
+let selected = ref<Connection>({ ...store.connection });
 const llm_token = ref(selected.value.TOKEN || '');
 const search_token = ref(selected.value.SEARCH_KEY || '');
 
@@ -23,11 +23,6 @@ function save(): void {
     store.setConnection(selected.value);
   }
   emit('onClose');
-}
-
-function select(c: Connection): void {
-  // selected.value = c;
-  // c && store.setConnection(c);
 }
 
 function setToken(value: string, type: 'llm' | 'search') {
@@ -54,7 +49,7 @@ function setToken(value: string, type: 'llm' | 'search') {
     <section class="settings-section">
       <div class="form-group">
         <label for="connections">{{ i18n('SELECT_AI') }}</label>
-        <select id="connections" name="connections" v-model="selected" @change="select(selected)">
+        <select id="connections" name="connections" v-model="selected">
           <option v-for="connection of settings" :key="connection.NAME" :value="connection">
             {{ connection.NAME }}
           </option>

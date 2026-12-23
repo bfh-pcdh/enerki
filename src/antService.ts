@@ -1,4 +1,5 @@
 import { WebUsbStick, HeartRateSensor, BicyclePowerSensor } from 'ant-plus-next';
+import { ERR } from './errorActions';
 
 export type AntSubscription = {
     target: number; 
@@ -7,11 +8,6 @@ export type AntSubscription = {
     percent: number
 }
 export type AntCallback = (current: AntSubscription) => void;
-
-type Quantity = {
-    value: number;
-    unit: string;
-}
 
 /**
  * Abstract class as base for the actual ANT+ services
@@ -31,15 +27,15 @@ export abstract class AntService {
         try {
             this.stick = new WebUsbStick();
             this.stick.on('shutdown', () => {
-                console.log('Stick shutdown detected');
+                console.warn('ANT+ Stick shutdown detected');
             });
 
             this.stick.on('unhandled', (data) => {
-                console.warn('Unhandled event received:', data);
+                console.warn('Unhandled event received from ANT+ stick:', data);
             });
 
         } catch (e) {
-            console.log('caught an error', e);
+            console.error('Caught an error with mounting ANT+ stick: ', e instanceof Error ? e.message : String(e));
         }
     }
 
@@ -76,7 +72,10 @@ export abstract class AntService {
             });
         }
         catch(e) {
-            console.error('USB Connection failed', e);
+            const err = e as Error;
+            console.error('USB Connection failed', err.message);
+            err.name = ERR.ANT_CONNECTION_FAILED;
+            throw err;
         }
     }
 
@@ -90,7 +89,7 @@ export abstract class AntService {
      *                            - total:      the current accumulated total of effort
      *                            - value:      the current value reported by the sensor
      *                            - percent:    the percentage of the target reached yet
-     * @param autoUnsubscribe?  if the subscription should end when more than 100% is reached
+     * @param autoUnsubscribe?  if the subscription should end when more than 100% is reached (default: false)
      * @returns                 the index of the subscription (use to unsubscribe)
      */
     startAndSubscribe(target: number, callback: AntCallback, autoUnsubscribe?: boolean): number {
@@ -280,7 +279,6 @@ export class PowerService extends AntService {
      * ⚠️ Keep in mind that this method MUST be called by user action!
      */
     connect() {
-        console.log('connect', this.debug, this.sensor)
         if (this.debug) { // debug mode with fake data
             this.fakeData();
         } else if (this.sensor) { // prod mode with actual data from power sensor

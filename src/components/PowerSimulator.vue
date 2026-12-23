@@ -13,7 +13,7 @@ const props = defineProps({
 
 const simulatedWatt = ref(MIN_WATT);
 
-watch(simulatedWatt, () => store.power.setDebugWatt(simulatedWatt.value));
+watch(simulatedWatt, () => store.power.setDebugWatt(Number(simulatedWatt.value)));
 
 function getBackgroundColor(): string {
   const calcWatt = (props.debug ? simulatedWatt.value : props.watt) || 0;
@@ -35,9 +35,11 @@ function getBackgroundColor(): string {
     t = (clamped - MAX_WATT / 2) / (MAX_WATT / 2);
   }
 
-  return `background-color: rgba(${Math.round(start.r + (end.r - start.r) * t)}, ${Math.round(
-    start.g + (end.g - start.g) * t
-  )}, ${Math.round(start.b + (end.b - start.b) * t)}, 0.5)`;
+  return `background-color: rgba(${Math.round(
+    start.r + (end.r - start.r) * t
+  )}, ${Math.round(start.g + (end.g - start.g) * t)}, ${Math.round(
+    start.b + (end.b - start.b) * t
+  )}, 0.5)`;
 }
 </script>
 

@@ -1,3 +1,6 @@
+import { i18n } from "./assets/i18n";
+import { Store } from "./store";
+
 export enum USER_ROLE {
     USER = 'user',
     AI = 'assistant',
