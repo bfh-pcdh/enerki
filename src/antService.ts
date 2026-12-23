@@ -27,24 +27,15 @@ export abstract class AntService {
         try {
             this.stick = new WebUsbStick();
             this.stick.on('shutdown', () => {
-                console.log('Stick shutdown detected');
-                const e = new Error('ANT+ stick shut down.');
-                e.name = ERR.ANT_SHUTDOWN;
-                throw e;
+                console.warn('ANT+ Stick shutdown detected');
             });
 
             this.stick.on('unhandled', (data) => {
-                console.warn('Unhandled event received:', data);
-                const e = new Error('Unexpected event from ANT stick');
-                e.name = ERR.ANT_UNEXPECTED;
-                throw e;
+                console.warn('Unhandled event received from ANT+ stick:', data);
             });
 
         } catch (e) {
-            if (e instanceof Error && [ERR.ANT_SHUTDOWN as string, ERR.ANT_UNEXPECTED as string].includes(e.name)) {
-                throw e;
-            }
-            console.error('Caught an error: ', e instanceof Error ? e.message : String(e));
+            console.error('Caught an error with mounting ANT+ stick: ', e instanceof Error ? e.message : String(e));
         }
     }
 

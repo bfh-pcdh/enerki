@@ -249,7 +249,7 @@ function getIdentifier(c: Connection): string {
   }
   catch(e) {
     // if BASE_URL is not a real url, we just return the BASE_URL as string
-    return c.BASE_URL;
+    return '-' + c.BASE_URL;
   }
 }
 

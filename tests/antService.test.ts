@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AntService, HeartRateService, PowerService } from '@/antService';
-import { beforeEach } from 'node:test';
 
 /**
  * Konkrete Subklasse, um die protected Methoden der abstrakten
