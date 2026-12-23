@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
 import markdownit from 'markdown-it';
-import { USER_ROLE } from '@/models';
+import { Message, USER_ROLE } from '@/models';
 import { store } from '../store';
 import PromptExamples from './PromptExamples.vue';
 import { i18n } from '@/assets/i18n';
 import { useChat } from '@/composables/useChat';
+import { EnerkiError } from '@/errorActions';
 
 // define props
 const props = defineProps<{
@@ -13,7 +14,10 @@ const props = defineProps<{
 }>();
 
 // define events
-const emit = defineEmits(['onAnswer', 'onError']);
+const emit = defineEmits<{
+  onAnswer: [answer: Message];
+  onError: [error: EnerkiError];
+}>();
 
 const chat = useTemplateRef<HTMLElement>('chat-list');
 const chatInput = useTemplateRef<HTMLElement>('chatInput');

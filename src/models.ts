@@ -1,3 +1,6 @@
+import { i18n } from "./assets/i18n";
+import { Store } from "./store";
+
 export enum USER_ROLE {
     USER = 'user',
     AI = 'assistant',
@@ -58,8 +61,3 @@ export type API_BODY = {
       follow_up_generation: boolean;
     };
   };
-
-export enum ERR {
-  ANT_CONNECTION_FAILED = 'ant-connection-failed',
-  MAX_TOOL_CALLS = 'max-tool-calls'
-};

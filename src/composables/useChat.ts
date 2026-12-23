@@ -1,9 +1,10 @@
 import { computed, ref, type ShallowRef } from 'vue';
-import { API_BODY, ERR, ExamplePrompt, type Message, TOOL_TYPE, USER_ROLE } from '@/models';
+import { API_BODY, ExamplePrompt, type Message, TOOL_TYPE, USER_ROLE } from '@/models';
 import axios from 'axios';
 import { store } from '@/store';
 import { type AntSubscription } from '@/antService';
 import ToastService, { getKiloCalsFromWatthour } from '@/toastService';
+import { EnerkiError, ERR } from '@/errorActions';
 
 export interface UseChatOptions {
   /** Template ref of the chat list element, used to scroll to the newest message */
@@ -13,7 +14,7 @@ export interface UseChatOptions {
   /** Called when the model answered */
   onAnswer: (message: Message) => void;
   /** Called when a request to the inference service failed */
-  onError: (error: string) => void;
+  onError: (error: EnerkiError) => void;
 }
 
 /**
@@ -124,12 +125,22 @@ export function useChat({ chatListRef, chatInputRef, onAnswer, onError }: UseCha
         {
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${store.connection.SEARCH_KEY}`
+            Authorization: `Bearer ${store.connection.SEARCH_KEY} + asdfsdfsdd`
           },
           timeout: 0
         }
       )
-      .then((res) => JSON.stringify(res.data));
+      .then((res) => JSON.stringify(res.data))
+      .catch(e => {
+        if (!e.response) {
+          throw new EnerkiError('Network Error in runSearch(): ' + e.message, ERR.NETWORK_ERROR);
+        }
+        switch (e.response.status) {
+          case 401: throw new EnerkiError(e.message, ERR.SEARCH_API_401);
+          case 404: throw new EnerkiError(e.message, ERR.SEARCH_API_404);
+        }
+        return 'Error searching for "' + query + '". Error: ' + e.message;
+      });
   }
 
   /**
@@ -337,9 +348,8 @@ export function useChat({ chatListRef, chatInputRef, onAnswer, onError }: UseCha
           onAnswer(answerMessage);
         })
         .catch((e) => {
-          console.error(e);
           ToastService.abort();
-          onError(JSON.stringify(e, null, 2));
+          onError(e);
         })
     ]);
   }

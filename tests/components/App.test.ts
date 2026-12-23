@@ -29,7 +29,7 @@ function headerButton(wrapper: AppWrapper, icon: string) {
 describe('App', () => {
   beforeEach(() => {
     store.lang = LANG.DE;
-    store.connected = false;
+    store.sensorConnected = false;
     store.connectedType = undefined;
     store.isDebug = false;
     store.useTools = false;
@@ -44,7 +44,7 @@ describe('App', () => {
   });
 
   afterEach(() => {
-    store.connected = false;
+    store.sensorConnected = false;
     store.connectedType = undefined;
     store.isDebug = false;
     store.useTools = false;
@@ -268,13 +268,13 @@ describe('App', () => {
       const wrapper = mountApp();
       expect(wrapper.findComponent(ConnectModal).exists()).toBe(true);
 
-      store.connected = true;
+      store.sensorConnected = true;
       await nextTick();
       expect(wrapper.findComponent(ConnectModal).exists()).toBe(false);
     });
 
     it('zeigt beim Pedalieren den PowerSimulator', () => {
-      store.connected = true;
+      store.sensorConnected = true;
       store.chatMessages = [
         { role: USER_ROLE.USER, content: 'Frage' },
         { role: USER_ROLE.AI, content: '...', loading: true, percent: 0 }
@@ -287,7 +287,7 @@ describe('App', () => {
     });
 
     it('zeigt keinen PowerSimulator ohne Pedalieren', () => {
-      store.connected = true;
+      store.sensorConnected = true;
       const wrapper = mountApp();
 
       expect(wrapper.findComponent(PowerSimulator).exists()).toBe(false);

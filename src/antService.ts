@@ -1,5 +1,5 @@
 import { WebUsbStick, HeartRateSensor, BicyclePowerSensor } from 'ant-plus-next';
-import { ERR } from './models';
+import { ERR } from './errorActions';
 
 export type AntSubscription = {
     target: number; 

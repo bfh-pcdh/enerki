@@ -21,11 +21,14 @@ export const TRANSLATE_KEYS = [
   'CONNECT_TITLE',
   'ENTER_TOKEN',
   'ERROR',
+  'ERR_SEARCH_UNAUTHORIZED',
   'GO',
+  'GO_TO_SETTINGS',
   'LANGUAGE',
   'NEW_CARD',
   'NOTFOUND',
   'OK',
+  'POSSIBLE_ACTIONS',
   'POWERSIM_LABEL',
   'POWERSIM_WATT',
   'QUIZCARD_DESCRIPTION',
@@ -110,9 +113,17 @@ const TRANSLATION: { [key: string]: { de: string; fr: string } } = {
     de: 'Leider ist etwas schief gegangen:',
     fr: 'Une erreur s’est produite :'
   },
+  ERR_SEARCH_UNAUTHORIZED: {
+    de: 'Das Token für das Such-Tool ist nicht gesetzt oder ungültig.',
+    fr: "Le jeton de l'outil de recherche n'est pas défini ou n'est pas valide."
+  },
   GO: {
     de: 'LOS!',
     fr: 'PARTEZ !'
+  },
+  GO_TO_SETTINGS: {
+    de: 'Einstellungen öffnen',
+    fr: 'Ouvrir les paramètres'
   },
   LANGUAGE: {
     de: 'Sprache',
@@ -129,6 +140,10 @@ const TRANSLATION: { [key: string]: { de: string; fr: string } } = {
   OK: {
     de: 'OK',
     fr: 'OK'
+  },
+  POSSIBLE_ACTIONS: {
+    de: 'Mögliche Aktionen: ',
+    fr: 'Actions possibles :'
   },
   POWERSIM_LABEL: {
     de: 'Wie stark trittst du in die Pedale?',

@@ -10,7 +10,7 @@ describe('ConnectModal', () => {
   });
 
   afterEach(() => {
-    store.connected = false;
+    store.sensorConnected = false;
     store.connectedType = undefined;
     store.isDebug = false;
     store.power.setSettings({ debug: false });
@@ -38,7 +38,7 @@ describe('ConnectModal', () => {
 
     await wrapper.findAll('.connect-button')[1].trigger('click');
 
-    expect(store.connected).toBe(true);
+    expect(store.sensorConnected).toBe(true);
     expect(store.connectedType).toBe('power');
     expect(store.isDebug).toBe(true);
   });
@@ -54,7 +54,7 @@ describe('ConnectModal', () => {
 
     await buttons[0].trigger('click');
 
-    expect(store.connected).toBe(true);
+    expect(store.sensorConnected).toBe(true);
     expect(store.connectedType).toBe('power');
     expect(store.isDebug).toBe(false);
   });

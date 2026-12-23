@@ -3,20 +3,20 @@ import { ref } from 'vue';
 import ConnectModal from './components/ConnectModal.vue';
 import Settings from './components/Settings.vue';
 import Chat from './components/Chat.vue';
-import { LANG, persistError, store } from './store';
+import { LANG, store } from './store';
 import PowerSimulator from './components/PowerSimulator.vue';
 import QuizCardModal from './components/QuizCardModal.vue';
 import { i18n } from './assets/i18n';
+import ErrorModal from './components/ErrorModal.vue';
+import { EnerkiError } from './errorActions';
 
 const version = require('../package.json').version;
 
-const error = ref<string | undefined>();
+const error = ref<EnerkiError | undefined>();
 
 const percent = ref<number>(0);
 
 const showCardModal = ref(false);
-
-const showSettings = ref(false);
 
 document.addEventListener('keydown', function (event) {
   if (showCardModal.value && event.key == 'Enter') {
@@ -69,7 +69,7 @@ function getHeaderButtons() {
   const SETTINGS = {
     icon: '⚙︎',
     title: i18n('SETTINGS'),
-    action: () => (showSettings.value = !showSettings.value),
+    action: () => (store.showSettings = !store.showSettings),
     style: ''
   };
   return store.connection.SEARCH_URL == ''
@@ -101,14 +101,6 @@ function resetUser() {
 }
 
 /**
- * Resets the whole app
- */
-function reset() {
-  store.resetUser();
-  error.value = undefined;
-}
-
-/**
  * Draws a new quiz card and sets the example prompts.
  */
 function showCard() {
@@ -121,24 +113,15 @@ function showCard() {
  * Closes the settings window
  */
 function closeSettings() {
-  showSettings.value = false;
+  store.showSettings = false;
 }
 
 /**
  * Handles an error and displays it to the user
  * @param error   the error message to display to the user
  */
-function handleError(e: string = i18n('UNKNOWN_ERROR')) {
-  persistError(e);
+function handleError(e: EnerkiError) {
   error.value = e;
-}
-
-/**
- * Calculates the css opacity for a given toast message
- * @param i the position of the toast message
- */
-function getToastOpacity(i: number): string {
-  return 'opacity: ' + (i + 1) / store.toasts.length;
 }
 </script>
 
@@ -169,32 +152,24 @@ function getToastOpacity(i: number): string {
       >
     </div>
   </header>
-  <Settings v-if="showSettings" @on-close="closeSettings" />
+  <!-- display error message -->
+  <ErrorModal v-if="error" :error="error" @on-close="error = undefined" />
+  <Settings v-if="store.showSettings" @on-close="closeSettings" />
 
   <main v-else>
-    <!-- display error message -->
-    <div class="error" v-if="error">
-      <h2>{{ i18n('ERROR') }}</h2>
-      {{ error }}
-      <br />
-      <div class="error-buttons">
-        <button @click="reset">{{ i18n('RESET') }}</button>
-        <button @click="error = ''">{{ i18n('OK') }}</button>
-      </div>
-    </div>
-
     <!-- chat window -->
-    <chat v-else :percent="percent" @on-error="handleError" />
+    <chat :percent="percent" @on-error="handleError" />
 
     <!-- window for power simulation / debug -->
     <PowerSimulator
-      v-if="store.connected && store.isPedalling() && !error"
+      v-if="store.sensorConnected && store.isPedalling() && !error"
       :debug="store.isDebug"
       :watt="Math.round(store.power.getValues().value)"
     />
   </main>
 
-  <ConnectModal v-if="!store.connected" @on-error="handleError" />
+  <ConnectModal v-if="!store.sensorConnected" @on-error="handleError" />
+
   <QuizCardModal
     v-if="store.activeCard && showCardModal"
     :card="store.activeCard"
@@ -202,11 +177,6 @@ function getToastOpacity(i: number): string {
   />
 
   <ul class="toast-list">
-    <!--li v-for="(toast, i) of store.toasts" :style="getToastOpacity(i)">
-        <div class="alert alert-info" role="alert">
-          {{ toast }}
-        </div>
-      </li-->
     <li v-if="store.toasts.length > 0">
       <div class="alert alert-info" role="alert">
         {{ store.toasts.at(-1) }}
@@ -216,15 +186,9 @@ function getToastOpacity(i: number): string {
 </template>
 
 <style scoped>
-.error {
-  background-color: salmon;
-  color: white;
-  margin: 1em;
-  padding: 0.5em;
-  border-radius: 0.5em;
-}
 .alert {
   box-shadow: 0 0 20px lightgray;
+  z-index: 50;
 }
 header {
   color: #697d91;
@@ -235,21 +199,6 @@ header {
 header h1 {
   line-height: 1.6em;
   margin-left: 1em;
-}
-
-.error h2 {
-  font-size: 1.5em;
-  font-weight: bold;
-}
-
-.error-buttons {
-  width: fit-content;
-  margin: 0 auto;
-  display: block;
-}
-
-.error button {
-  margin: 0.2em;
 }
 
 .header-buttons {

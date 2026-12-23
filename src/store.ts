@@ -4,6 +4,7 @@ import { ExamplePrompt, Message, QuizCard, USER_ROLE } from './models';
 import QuizService from './quizService';
 import { ENV } from '../env';
 import { getSystemPrompts } from './assets/systemprompt';
+import { EnerkiError } from './errorActions';
 
 let activeSubscriptions = new Array<number>();
 
@@ -21,12 +22,12 @@ export enum STORE_KEY {
 
 export type Connection = (typeof ENV)[0];
 
-interface Store {
+export interface Store {
   power: PowerService;
   heartRate: HeartRateService;
   activeCard: QuizCard;
   cardDrawn: boolean;
-  connected: boolean;
+  sensorConnected: boolean;
   toasts: string[];
   textInput: string;
   examplePromptsVisible: boolean;
@@ -36,6 +37,8 @@ interface Store {
   lang: LANG;
   connection: Connection;
   useTools: boolean;
+  error?: EnerkiError;
+  showSettings: boolean;
   getExamplePrompts: () => ExamplePrompt[];
   drawQuizCard: (n?: boolean) => void;
   isPedalling: () => boolean;
@@ -77,7 +80,7 @@ function getConnectionTokens(c: Connection): Connection {
 const storeObj: Store = {
   power: new PowerService({ debug: false }),
   heartRate: new HeartRateService(),
-  connected: false,
+  sensorConnected: false,
   activeCard: QuizService.drawRandomQuizCard(),
   cardDrawn: false,
   connectedType: undefined,
@@ -86,6 +89,7 @@ const storeObj: Store = {
   examplePromptsVisible: true,
   isDebug: false,
   useTools: USE_TOOLS,
+  showSettings: false,
   chatMessages: [...getSystemPrompts(LANG.DE, USE_TOOLS)],
   lang: LANG.DE,
   connection: getConnectionTokens(ENV[0]),
@@ -120,7 +124,7 @@ const storeObj: Store = {
       this[type].connect();
       this.connectedType = type;
     }
-    this.connected = true;
+    this.sensorConnected = true;
   },
   /**
    * Resets the chat log and everything, when a new user is using the device
@@ -179,6 +183,10 @@ const storeObj: Store = {
       return -1;
     }
   },
+  /**
+   * Resets the measurements subscriptions
+   * @returns nothing
+   */
   resetSubscriptions() {
     if (this.connectedType) {
       while (activeSubscriptions.length > 0) {
@@ -344,7 +352,7 @@ function maskDeep(value: unknown): unknown {
  * empty secrets are left empty.
  * @param e the error to log
  */
-export function persistError(e: string) {
+export function persistError(e: EnerkiError) {
   const MAX_ERRORS_TO_LOG = 100;
   const ADDITIONAL_STORE_KEYS: StoreKey[] = [
     'connectedType',
@@ -364,16 +372,9 @@ export function persistError(e: string) {
   }
 
   try {
-    let parsedError: unknown;
-    try {
-      parsedError = JSON.parse(e);
-    } catch {
-      parsedError = e;
-    }
-
     errors.push({
       date: new Date().toISOString(),
-      error: maskDeep(parsedError),
+      error: maskDeep(e),
       store: Object.fromEntries(
         [...storePropsToPersist, ...ADDITIONAL_STORE_KEYS].map((k: StoreKey) => [k, maskDeep(storeObj[k])])
       )
@@ -388,7 +389,6 @@ export function persistError(e: string) {
     );
   } catch (err) {
     console.warn('Could not persist error', err);
-    
   }
 }
 
